@@ -1,10 +1,10 @@
-# Assistant GM (`agm`)
+# Sleeper GM (`sgm`)
 
-**Your cited, local-first fantasy football Assistant GM.**
+**Your cited, local-first fantasy football Sleeper GM.**
 
 A zero-runtime-dependency Bun & TypeScript command center combining **deterministic quantitative math** (4-factor copula Log-Normal Monte Carlo, first-price sealed-bid FAAB auction shading, Power-method odds de-vigging), **read-only cited MCP tools**, a **browser-side Hybrid GM Agent** (offline slash commands + any local/OpenAI-compatible `/v1` LLM), and a **zero-DOM-injection Manifest V3 Chrome Side Panel** for Sleeper.
 
-> **Core Principle:** Separate deterministic math from LLM reasoning. Every projection, matchup win probability, FAAB bid, and trade acceptance estimate is computed deterministically and stamped with `[file#path@stamp]`. Your LLM queries **Assistant GM** through 6 read-only MCP tools — it **cannot hallucinate stats or secretly mutate your league**.
+> **Core Principle:** Separate deterministic math from LLM reasoning. Every projection, matchup win probability, FAAB bid, and trade acceptance estimate is computed deterministically and stamped with `[file#path@stamp]`. Your LLM queries **Sleeper GM** through 6 read-only MCP tools — it **cannot hallucinate stats or secretly mutate your league**.
 
 ---
 
@@ -17,7 +17,7 @@ bun run serve
 # Open http://127.0.0.1:31345/playbook
 ```
 
-### Option B — Live Public Sleeper Sync (Zero API Keys)
+### Option B — Live Public Sleeper + Fantasy Football Feeds (Zero API Keys)
 ```bash
 # 1. Auto-discover your Sleeper leagues into gitignored config/leagues.json
 bun src/cli.ts init --handle <your_sleeper_username>
@@ -25,8 +25,10 @@ bun src/cli.ts init --handle <your_sleeper_username>
 # 2. Customize your untouchable core & GM horizon (optional)
 cp config/strategy.example.json config/strategy.json
 
-# 3. Sync live rosters, matchups, FAAB budgets, and 24h trending adds + run Monte Carlo
+# 3. Sync live Sleeper rosters, matchups, weekly projections, transactions, traded picks,
+#    24h trending adds/drops, FantasyCalc consensus values & nflverse Vegas/schedule/snaps
 bun run sync
+# (Pass `bun src/cli.ts sync --skip-feeds` to sync core Sleeper endpoints only)
 
 # 4. Launch Playbook UI + /engine/mcp
 bun run serve
@@ -72,16 +74,16 @@ data/snapshot.json    ──┘          │
 
 ## Connect to Antigravity, Claude Code, or Cursor (MCP)
 
-Use the included zero-dep stdio bridge (routes to live `AGM_URL/engine/mcp` when running, with transparent local `DATA_DIR` fallback):
+Use the included zero-dep stdio bridge (routes to live `SGM_URL/engine/mcp` when running, with transparent local `DATA_DIR` fallback):
 
 ```json
 {
   "mcpServers": {
-    "assistant-gm": {
+    "sleeper-gm": {
       "command": "bun",
       "args": ["scripts/mcp-stdio.ts"],
       "env": {
-        "AGM_URL": "http://localhost:31345"
+        "SGM_URL": "http://localhost:31345"
       }
     }
   }
@@ -107,8 +109,8 @@ bun src/cli.ts player --query Allen --json
 
 1. Run `bun run demo && bun run serve` (or `bun run sync && bun run serve`).
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `./extension`.
-3. Open Sleeper (`https://sleeper.com`), click **Assistant GM** in the toolbar (or press `Alt+Shift+F`).
-4. Auto-detects the active Sleeper league from the tab URL with **zero DOM injection** into Sleeper. Highlight any player name anywhere and right-click → **Scout "..." in Assistant GM**.
+3. Open Sleeper (`https://sleeper.com`), click **Sleeper GM** in the toolbar (or press `Alt+Shift+F`).
+4. Auto-detects the active Sleeper league from the tab URL with **zero DOM injection** into Sleeper. Highlight any player name anywhere and right-click → **Scout "..." in Sleeper GM**.
 
 ---
 

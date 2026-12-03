@@ -57,7 +57,7 @@ describe("Public Air-Gap & Hygiene Verification", () => {
     expect(existsSync(llmsPath)).toBe(true);
     const raw = readFileSync(llmsPath, "utf8");
     const lines = raw.trimEnd().split(/\r?\n/);
-    expect(lines[0]).toBe("# assistant-gm");
+    expect(lines[0]).toBe("# sleeper-gm");
     expect(lines).toContain("## Index");
     const paths: string[] = [];
     for (const line of lines) {
@@ -73,18 +73,18 @@ describe("Public Air-Gap & Hygiene Verification", () => {
   });
 
   if (existsSync(KIT_GATE_PATH)) {
-    test("open-gate passes clean across assistant-gm and catches synthetic negative fixtures", async () => {
+    test("open-gate passes clean across sleeper-gm and catches synthetic negative fixtures", async () => {
       const { runGate } = await import(KIT_GATE_PATH);
-      const report = runGate({ root: ROOT, allowNoPatterns: true });
+      const report = runGate({ root: ROOT, allowNoPatterns: true, patternsOverride: null });
       expect(report.summary.fail).toBe(0);
       expect(report.ok).toBe(true);
 
-      const sandbox = mkdtempSync(join(tmpdir(), "agm-gate-synthetic-"));
+      const sandbox = mkdtempSync(join(tmpdir(), "sgm-gate-synthetic-"));
       try {
         const cleanDir = join(sandbox, "clean");
         mkdirSync(cleanDir, { recursive: true });
         writeFileSync(join(cleanDir, "README.md"), "# Synthetic Clean Fixture\n", "utf8");
-        const cleanReport = runGate({ root: cleanDir, allowNoPatterns: true });
+        const cleanReport = runGate({ root: cleanDir, allowNoPatterns: true, patternsOverride: null });
         expect(cleanReport.ok).toBe(true);
 
         const badDir = join(sandbox, "bad");
@@ -95,7 +95,7 @@ describe("Public Air-Gap & Hygiene Verification", () => {
           "proj",
           "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
         ].join("-");
-        const syntheticPattern = ["agm-unit", "canary", "marker"].join("-");
+        const syntheticPattern = ["sgm-unit", "canary", "marker"].join("-");
         writeFileSync(
           join(badDir, "fixture.txt"),
           `host=${syntheticHost}\nkey=${syntheticSecret}\npat=${syntheticPattern}\n`,

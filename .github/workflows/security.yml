@@ -23,7 +23,7 @@ jobs:
       statuses: read
       security-events: write
       id-token: write
-    uses: opensquash/.github/.github/workflows/reusable-security.yml@5c537ac6daa7416f9fd3240276a5ee1dc8cd3efc # v1.0.0
+    uses: opensquash/.github/.github/workflows/reusable-security.yml@5671a7f4ec859c9225bd4f605a5e660a89d27a07 # v1.0.1
     with:
       dockerfile-path: "Dockerfile"
       run-bun-audit: true

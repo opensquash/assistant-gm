@@ -17,10 +17,10 @@ function getPackageVersion(): string {
 }
 
 function usageText(): string {
-  return `Assistant GM (agm) — Cited, Local-First Fantasy Football Assistant GM
+  return `Sleeper GM (sgm) — Cited, Local-First Fantasy Football Sleeper GM
 
 Usage:
-  agm <command> [options]
+  sgm <command> [options]
 
 Commands:
   demo                                  Generate synthetic multi-league demo snapshot
@@ -92,7 +92,7 @@ function parseCommandArgs(
 }
 
 function failUsage(msg: string): never {
-  process.stderr.write(`agm: ${msg}\n`);
+  process.stderr.write(`sgm: ${msg}\n`);
   process.exit(2);
 }
 
@@ -111,7 +111,7 @@ if (first === "--version" || first === "-v") {
   if (rawArgs.length > 1) {
     failUsage(`Unexpected argument after ${first}: ${rawArgs[1]}`);
   }
-  console.log(`agm v${getPackageVersion()}`);
+  console.log(`sgm v${getPackageVersion()}`);
   process.exit(0);
 }
 
@@ -146,7 +146,7 @@ if (cmd === "demo") {
     );
   } else {
     console.log(
-      `Assistant GM: wrote synthetic demo snapshot (${snap.leagues.length} leagues, Wk ${snap.week}) to ${DATA_DIR}/snapshot.json`,
+      `Sleeper GM: wrote synthetic demo snapshot (${snap.leagues.length} leagues, Wk ${snap.week}) to ${DATA_DIR}/snapshot.json`,
     );
   }
   process.exit(0);
@@ -156,7 +156,7 @@ if (cmd === "init") {
   const res = parseCommandArgs(cmdArgs, new Set(["handle", "season"]), new Set(["json"]));
   if (!res.ok) failUsage(res.error);
   if (res.parsed.booleans.has("help")) {
-    console.log("Usage: agm init --handle <sleeper_username> [--season 2026] [--json]");
+    console.log("Usage: sgm init --handle <sleeper_username> [--season 2026] [--json]");
     process.exit(0);
   }
   if (res.parsed.positionals.length > 0) {
@@ -164,7 +164,7 @@ if (cmd === "init") {
   }
   const handle = res.parsed.values.handle?.trim();
   if (!handle) {
-    failUsage("Missing required --handle <sleeper_username>. Usage: agm init --handle <sleeper_username> [--season 2026]");
+    failUsage("Missing required --handle <sleeper_username>. Usage: sgm init --handle <sleeper_username> [--season 2026]");
   }
   const seasonRaw = res.parsed.values.season;
   let season = new Date().getFullYear();
@@ -183,29 +183,29 @@ if (cmd === "init") {
       console.log(JSON.stringify({ ok: true, out, owner: leagues.owner, leagues: leagues.leagues.length }, null, 2));
     } else {
       console.log(
-        `Assistant GM: discovered ${leagues.leagues.length} Sleeper league(s) for @${leagues.owner.handle} -> ${out}`,
+        `Sleeper GM: discovered ${leagues.leagues.length} Sleeper league(s) for @${leagues.owner.handle} -> ${out}`,
       );
     }
     process.exit(0);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`agm init failed: ${msg}\n`);
+    process.stderr.write(`sgm init failed: ${msg}\n`);
     process.exit(1);
   }
 }
 
 if (cmd === "sync") {
-  const res = parseCommandArgs(cmdArgs, new Set(), new Set(["json"]));
+  const res = parseCommandArgs(cmdArgs, new Set(), new Set(["json", "skip-feeds"]));
   if (!res.ok) failUsage(res.error);
   if (res.parsed.booleans.has("help")) {
-    console.log("Usage: agm sync [--json]");
+    console.log("Usage: sgm sync [--skip-feeds] [--json]");
     process.exit(0);
   }
   if (res.parsed.positionals.length > 0) {
     failUsage(`Unexpected positional argument for sync: ${res.parsed.positionals[0]}`);
   }
   try {
-    const snap = await syncSleeper(DATA_DIR);
+    const snap = await syncSleeper(DATA_DIR, { skipFeeds: res.parsed.booleans.has("skip-feeds") });
     if (res.parsed.booleans.has("json")) {
       console.log(
         JSON.stringify(
@@ -223,13 +223,13 @@ if (cmd === "sync") {
       );
     } else {
       console.log(
-        `Assistant GM: synced ${snap.leagues.length} Sleeper league(s) (Season ${snap.season} Wk ${snap.week}) -> ${DATA_DIR}/snapshot.json`,
+        `Sleeper GM: synced ${snap.leagues.length} Sleeper league(s) (Season ${snap.season} Wk ${snap.week}) -> ${DATA_DIR}/snapshot.json`,
       );
     }
     process.exit(0);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`agm sync failed: ${msg}\n`);
+    process.stderr.write(`sgm sync failed: ${msg}\n`);
     process.exit(1);
   }
 }
@@ -238,7 +238,7 @@ if (cmd === "serve") {
   const res = parseCommandArgs(cmdArgs, new Set(), new Set());
   if (!res.ok) failUsage(res.error);
   if (res.parsed.booleans.has("help")) {
-    console.log("Usage: agm serve");
+    console.log("Usage: sgm serve");
     process.exit(0);
   }
   if (res.parsed.positionals.length > 0) {
@@ -249,7 +249,7 @@ if (cmd === "serve") {
   const res = parseCommandArgs(cmdArgs, new Set(["league"]), new Set(["json"]));
   if (!res.ok) failUsage(res.error);
   if (res.parsed.booleans.has("help")) {
-    console.log(`Usage: agm ${cmd} [--league <key>] [--json]`);
+    console.log(`Usage: sgm ${cmd} [--league <key>] [--json]`);
     process.exit(0);
   }
   if (res.parsed.positionals.length > 0) {
@@ -267,7 +267,7 @@ if (cmd === "serve") {
   const res = parseCommandArgs(cmdArgs, new Set(["query", "league"]), new Set(["json"]));
   if (!res.ok) failUsage(res.error);
   if (res.parsed.booleans.has("help")) {
-    console.log("Usage: agm player --query <player_or_team> [--league <key>] [--json]");
+    console.log("Usage: sgm player --query <player_or_team> [--league <key>] [--json]");
     process.exit(0);
   }
   if (res.parsed.positionals.length > 1) {
@@ -275,7 +275,7 @@ if (cmd === "serve") {
   }
   const query = (res.parsed.values.query ?? res.parsed.positionals[0] ?? "").trim();
   if (!query) {
-    failUsage("Missing required --query <player_or_team>. Usage: agm player --query <name> [--league <key>] [--json]");
+    failUsage("Missing required --query <player_or_team>. Usage: sgm player --query <name> [--league <key>] [--json]");
   }
   const league = res.parsed.values.league;
   const result = callMcpTool("player", { query, ...(league ? { league } : {}) }, DATA_DIR);
@@ -286,5 +286,5 @@ if (cmd === "serve") {
   }
   process.exit(result.isError ? 1 : 0);
 } else {
-  failUsage(`Unknown command: ${cmd}. Run 'agm --help' for usage.`);
+  failUsage(`Unknown command: ${cmd}. Run 'sgm --help' for usage.`);
 }

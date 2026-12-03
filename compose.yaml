@@ -1,5 +1,5 @@
 services:
-  assistant-gm:
+  sleeper-gm:
     build:
       context: .
       dockerfile: Dockerfile

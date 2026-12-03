@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   ci:
-    uses: opensquash/.github/.github/workflows/reusable-bun-ci.yml@5c537ac6daa7416f9fd3240276a5ee1dc8cd3efc # v1.0.0
+    uses: opensquash/.github/.github/workflows/reusable-bun-ci.yml@5671a7f4ec859c9225bd4f605a5e660a89d27a07 # v1.0.1
     with:
       bun-version: "1.4.5"
       install: true

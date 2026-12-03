@@ -1,6 +1,6 @@
-# Architecture — Assistant GM (`agm`)
+# Architecture — Sleeper GM (`sgm`)
 
-Assistant GM separates **deterministic quantitative computation** from **client-side LLM reasoning** across two strict planes. For deep mathematical equations (4-factor latent copula, Log-Normal marginals, FPSBA FAAB shading, Power de-vigging), see [docs/architecture.md](docs/architecture.md).
+Sleeper GM separates **deterministic quantitative computation** from **client-side LLM reasoning** across two strict planes. For deep mathematical equations (4-factor latent copula, Log-Normal marginals, FPSBA FAAB shading, Power de-vigging), see [docs/architecture.md](docs/architecture.md).
 
 ## Request Path & Trust Boundaries
 

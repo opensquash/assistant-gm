@@ -30,7 +30,7 @@ export function handleMcpRpc(body: JsonRpcReq, dir = DATA_DIR): Record<string, u
       result: {
         protocolVersion,
         capabilities: { tools: {} },
-        serverInfo: { name: "assistant-gm", version: "0.1.0" },
+        serverInfo: { name: "sleeper-gm", version: "0.1.0" },
       },
     };
   }

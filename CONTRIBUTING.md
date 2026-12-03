@@ -1,6 +1,6 @@
-# Contributing to Assistant GM
+# Contributing to Sleeper GM
 
-Thanks for helping build a deterministic, cited, open-source Assistant GM!
+Thanks for helping build a deterministic, cited, open-source Sleeper GM!
 
 ## Core Engineering Invariants
 

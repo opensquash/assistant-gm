@@ -1,4 +1,4 @@
-// Design tokens and base accessible CSS for Assistant GM.
+// Design tokens and base accessible CSS for Sleeper GM.
 // Uses SQUASH dark lime-gold palette (--fe-*) with zero raw hex values outside :root.
 
 export function baseCss(): string {

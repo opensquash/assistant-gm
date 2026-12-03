@@ -1,10 +1,10 @@
-# assistant-gm
+# sleeper-gm
 
-> Your cited, local-first fantasy football Assistant GM: deterministic Playbook, 4-factor copula Monte Carlo, FAAB auction shading, read-only MCP server, hybrid browser agent, and MV3 Chrome Side Panel.
+> Your cited, local-first Sleeper fantasy football GM: deterministic Playbook, 4-factor copula Monte Carlo, FAAB auction shading, FantasyCalc & nflverse feeds, trade generator, read-only MCP server, and MV3 Chrome Side Panel.
 
 ## Index
 
-- [.agents/skills/fantasy-gm/SKILL.md](.agents/skills/fantasy-gm/SKILL.md): Operate Assistant GM via its 6 read-only cited MCP tools (runbook, trades, rival, market, odds, player) while honoring config/strategy.json. USE WHEN auditing lineups, evaluating trades, sizing FAAB bids, or scouting rivals. NOT FOR mutating external league rosters.
+- [.agents/skills/fantasy-gm/SKILL.md](.agents/skills/fantasy-gm/SKILL.md): Operate Sleeper GM via its 6 read-only cited MCP tools (runbook, trades, rival, market, odds, player) while honoring config/strategy.json. USE WHEN auditing lineups, evaluating trades, sizing FAAB bids, or scouting rivals. NOT FOR mutating external league rosters.
 - [.open-template.json](.open-template.json): Template provenance and managed file manifest
 - [AGENTS.md](AGENTS.md): Canonical contributor and coding-agent instructions
 - [ARCHITECTURE.md](ARCHITECTURE.md): System architecture overview and module boundaries
@@ -18,8 +18,8 @@
 - [SECURITY.md](SECURITY.md): Vulnerability disclosure policy and security SLAs
 - [compose.yaml](compose.yaml): Hardened local loopback container compose stack
 - [deploy/k8s/kustomization.yaml](deploy/k8s/kustomization.yaml): Opt-in Kubernetes Kustomize deployment manifest
-- [docs/architecture.md](docs/architecture.md): Assistant GM Architecture
-- [docs/runbooks/operations.md](docs/runbooks/operations.md): Operations Runbook — Assistant GM (`agm`)
+- [docs/architecture.md](docs/architecture.md): Sleeper GM Architecture
+- [docs/runbooks/operations.md](docs/runbooks/operations.md): Operations Runbook — Sleeper GM (`sgm`)
 - [env.example](env.example): Environment variable template
 - [extension/manifest.json](extension/manifest.json): Chrome Extension MV3 manifest
 - [scripts/mcp-stdio.ts](scripts/mcp-stdio.ts): MCP stdio transport entrypoint

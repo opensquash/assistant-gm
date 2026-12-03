@@ -163,7 +163,7 @@ export function createHandler(dir = DATA_DIR) {
 
     if (path === "/healthz") {
       return Response.json(
-        { ok: true, name: "assistant-gm", readOnly: true },
+        { ok: true, name: "sleeper-gm", readOnly: true },
         { headers: { "cache-control": "no-store" } },
       );
     }
@@ -183,7 +183,7 @@ export function createHandler(dir = DATA_DIR) {
       const leagues = loadLeagues();
       return Response.json(
         {
-          name: "assistant-gm",
+          name: "sleeper-gm",
           readOnly: true,
           stamp: snap.stamp,
           leagues: leagues.leagues.map((l) => ({ key: l.key, name: l.name, leagueId: l.leagueId, format: l.format })),
@@ -221,6 +221,6 @@ export function startServer(port = DEFAULT_PORT, dir = DATA_DIR, host = DEFAULT_
     port,
     fetch: createHandler(dir),
   });
-  console.log(`Assistant GM serving http://${server.hostname || host}:${server.port}/playbook (DATA_DIR=${dir})`);
+  console.log(`Sleeper GM serving http://${server.hostname || host}:${server.port}/playbook (DATA_DIR=${dir})`);
   return server;
 }

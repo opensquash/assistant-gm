@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: opensquash/.github/.github/workflows/reusable-bun-ci.yml@5c537ac6daa7416f9fd3240276a5ee1dc8cd3efc # v1.0.0
+    with:
+      bun-version: "1.4.5"
+      install: true
+      typecheck-command: "bun run typecheck"
+      test-command: "bun test"

@@ -1,0 +1,34 @@
+services:
+  assistant-gm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:31345:31345"
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "31345"
+      DATA_DIR: "/data"
+      FANTASY_CONFIG_DIR: "/app/config"
+      HOME: "/tmp"
+      BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - assistant_gm_data:/data
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:31345/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  assistant_gm_data:

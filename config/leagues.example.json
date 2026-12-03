@@ -1,0 +1,34 @@
+{
+  "owner": {
+    "handle": "your_sleeper_handle",
+    "displayName": "Demo GM"
+  },
+  "season": 2026,
+  "week": 12,
+  "leagues": [
+    {
+      "key": "dynasty",
+      "name": "River City Dynasty",
+      "platform": "sleeper",
+      "leagueId": "0000000000000000001",
+      "format": "dynasty",
+      "scoring": "SF · 0.5 PPR · 0.5 TE+ · 6pt Pass TD",
+      "teams": 12,
+      "faabBudget": 100,
+      "tradeDeadlineWeek": null,
+      "rosterSlots": ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX"]
+    },
+    {
+      "key": "redraft",
+      "name": "Metro PPR League",
+      "platform": "sleeper",
+      "leagueId": "0000000000000000002",
+      "format": "redraft",
+      "scoring": "1QB · Full PPR · 4pt Pass TD",
+      "teams": 10,
+      "faabBudget": 100,
+      "tradeDeadlineWeek": 12,
+      "rosterSlots": ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"]
+    }
+  ]
+}

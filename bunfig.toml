@@ -1,0 +1,4 @@
+[install]
+# Refuse package versions published less than 7 days ago.
+# Locked versions in bun.lock are deterministic and not re-checked.
+minimumReleaseAge = 604800

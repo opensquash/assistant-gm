@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+.env
+.env.*
+config/*.json
+!config/*.example.json
+deploy
+docs
+extension
+node_modules
+data
+tests
+**/*.test.ts
+README.md

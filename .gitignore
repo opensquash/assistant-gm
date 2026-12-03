@@ -1,0 +1,9 @@
+node_modules/
+data/
+dist/
+.env
+.env.*
+config/leagues.json
+config/strategy.json
+*.log
+.DS_Store

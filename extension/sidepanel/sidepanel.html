@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Assistant GM</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="sp-head">
+    <div class="sp-row">
+      <h1>Assistant GM</h1>
+      <span id="sp-league-badge" class="sp-pill">All</span>
+      <a id="sp-open-playbook" class="sp-link" href="http://localhost:31345/playbook" target="_blank" rel="noopener noreferrer">Playbook ↗</a>
+    </div>
+    <div class="sp-row">
+      <select id="sp-league-select" aria-label="Active league">
+        <option value="all">All Leagues</option>
+      </select>
+      <button type="button" id="sp-refresh" class="sp-btn">Sync</button>
+    </div>
+    <div class="sp-status">
+      <span id="sp-dot" class="sp-dot" aria-hidden="true"></span>
+      <span id="sp-status-text">Connecting to http://localhost:31345…</span>
+    </div>
+  </header>
+
+  <main class="sp-main">
+    <div class="sp-tabs" role="tablist" aria-label="Companion views">
+      <button type="button" role="tab" id="t-runbook" data-view="runbook" aria-selected="true" aria-controls="v-runbook">Runbook</button>
+      <button type="button" role="tab" id="t-trades" data-view="trades" aria-selected="false" aria-controls="v-trades" tabindex="-1">Trades</button>
+      <button type="button" role="tab" id="t-agent" data-view="agent" aria-selected="false" aria-controls="v-agent" tabindex="-1">GM Agent</button>
+    </div>
+
+    <section id="v-runbook" class="sp-panel" role="tabpanel" aria-labelledby="t-runbook">
+      <div id="sp-runbook-list" class="sp-stack"></div>
+    </section>
+    <section id="v-trades" class="sp-panel" role="tabpanel" aria-labelledby="t-trades" hidden>
+      <div id="sp-trades-list" class="sp-stack"></div>
+    </section>
+    <section id="v-agent" class="sp-panel sp-agent" role="tabpanel" aria-labelledby="t-agent" hidden>
+      <div class="sp-row">
+        <select id="sp-mode" aria-label="Agent mode">
+          <option value="hybrid">Hybrid (LLM + MCP)</option>
+          <option value="mcp">Deterministic MCP</option>
+        </select>
+        <select id="sp-model" aria-label="LLM model" disabled>
+          <option value="">offline</option>
+        </select>
+      </div>
+      <div id="sp-feed" class="sp-feed" role="log" aria-label="GM Agent conversation"></div>
+      <div class="sp-chips">
+        <button type="button" class="sp-chip" data-ask="/runbook">Runbook</button>
+        <button type="button" class="sp-chip" data-ask="/trades">Trades</button>
+        <button type="button" class="sp-chip" data-ask="/odds">Odds</button>
+        <button type="button" class="sp-chip" data-ask="/market">Market</button>
+      </div>
+      <form id="sp-form" class="sp-form">
+        <label for="sp-input" class="visually-hidden">Ask GM Agent</label>
+        <textarea id="sp-input" class="sp-input" placeholder="/player, /trades, /rival, or ask GM Agent…"></textarea>
+        <button type="submit" id="sp-send" class="sp-btn primary">Send</button>
+      </form>
+      <details class="sp-settings">
+        <summary>Endpoints</summary>
+        <label>Engine URL<input id="sp-engine-url" type="url" value="http://localhost:31345"></label>
+        <label>LLM URL (/v1)<input id="sp-llm-url" type="url" value="http://localhost:8080/v1"></label>
+        <button type="button" id="sp-save-eps" class="sp-btn">Save &amp; Reconnect</button>
+      </details>
+    </section>
+  </main>
+  <div id="sp-live" class="visually-hidden" aria-live="polite"></div>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

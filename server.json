@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.opensquash/assistant-gm",
+  "title": "Assistant GM",
+  "description": "Cited, local-first read-only fantasy football Assistant GM MCP server.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/opensquash/assistant-gm",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "assistant-gm",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:31345/engine/mcp"
+    }
+  ]
+}

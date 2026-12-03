@@ -1,0 +1,32 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      issues: read
+      pull-requests: read
+      statuses: read
+      security-events: write
+      id-token: write
+    uses: opensquash/.github/.github/workflows/reusable-security.yml@5c537ac6daa7416f9fd3240276a5ee1dc8cd3efc # v1.0.0
+    with:
+      dockerfile-path: "Dockerfile"
+      run-bun-audit: true
+      run-codeql: true
+      run-scorecard: true
+      kev-enforce: false

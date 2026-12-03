@@ -1,0 +1,35 @@
+{
+  "name": "assistant-gm",
+  "version": "0.1.0",
+  "description": "Your cited, local-first fantasy football Assistant GM: deterministic Playbook, 4-factor copula Monte Carlo, FAAB auction shading, read-only MCP server, hybrid browser agent, and MV3 Chrome Side Panel.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "agm": "./src/cli.ts"
+  },
+  "keywords": [
+    "fantasy-football",
+    "sleeper",
+    "mcp",
+    "model-context-protocol",
+    "monte-carlo",
+    "faab",
+    "ai-agent",
+    "bun",
+    "typescript",
+    "chrome-extension"
+  ],
+  "scripts": {
+    "demo": "bun src/cli.ts demo",
+    "init": "bun src/cli.ts init",
+    "sync": "bun src/cli.ts sync",
+    "serve": "bun src/cli.ts serve",
+    "mcp": "bun scripts/mcp-stdio.ts",
+    "test": "bun test",
+    "typecheck": "bun x --bun --no-install tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^5.9.3"
+  }
+}

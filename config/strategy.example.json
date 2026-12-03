@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "gmStyle": {
+    "defaultPosture": "win-now",
+    "citationPolicy": "Every numeric claim must cite [file#path@stamp] returned by a deterministic MCP tool.",
+    "acceptanceDisplayCap": 0.85,
+    "neverAutoMutate": true
+  },
+  "leagues": {
+    "dynasty": {
+      "horizon": "win-now",
+      "lineupPolicy": "max-expected-points-with-matchup-leverage",
+      "protectCore": ["Josh Allen", "Jahmyr Gibbs"],
+      "protectPicks": ["2027 1st", "2028 1st"],
+      "tradeTargets": ["RB", "WR", "TE"],
+      "surplusPositions": ["QB"],
+      "notes": "Convert surplus QB depth into top-12 RB/WR/TE starters without mortgaging future 1sts."
+    },
+    "redraft": {
+      "horizon": "win-now",
+      "lineupPolicy": "ceiling-vs-matchup",
+      "protectCore": ["Josh Allen"],
+      "protectPicks": [],
+      "tradeTargets": ["TE", "RB"],
+      "surplusPositions": [],
+      "notes": "Play ceiling when underdog (>3 pts behind), floor when favorite; aggressive weekly FAAB & pre-kickoff pivots."
+    }
+  }
+}

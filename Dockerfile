@@ -1,8 +1,8 @@
 FROM docker.io/oven/bun:1.4.0-alpine@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6
 
-LABEL org.opencontainers.image.title="assistant-gm" \
-      org.opencontainers.image.description="Cited, local-first read-only fantasy football Assistant GM" \
-      org.opencontainers.image.source="https://github.com/opensquash/assistant-gm" \
+LABEL org.opencontainers.image.title="sleeper-gm" \
+      org.opencontainers.image.description="Cited, local-first read-only fantasy football Sleeper GM" \
+      org.opencontainers.image.source="https://github.com/opensquash/sleeper-gm" \
       org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app

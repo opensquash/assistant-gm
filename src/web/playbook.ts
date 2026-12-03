@@ -51,7 +51,7 @@ export function renderPlaybookHtml(snap: EngineSnapshot, leagueKey?: string): st
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Assistant GM · ${esc(active.name)}</title>
+  <title>Sleeper GM · ${esc(active.name)}</title>
   <style>${baseCss()}</style>
 </head>
 <body>
@@ -59,7 +59,7 @@ export function renderPlaybookHtml(snap: EngineSnapshot, leagueKey?: string): st
   <header class="topbar">
     <div class="brand">
       <span class="brand-dot" aria-hidden="true"></span>
-      <span>Assistant GM</span>
+      <span>Sleeper GM</span>
       <span class="meta">Season ${snap.season} · Week ${snap.week}</span>
     </div>
     <nav class="nav-row" aria-label="League selector and tools">

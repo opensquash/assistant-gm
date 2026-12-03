@@ -12,7 +12,7 @@ export function agentPanelHtml(prefix: string, leagueKey: string): string {
   return `<div class="agent-box" data-agent-root="${esc(prefix)}" data-league="${esc(leagueKey)}">
   <div class="agent-head">
     <div class="agent-row">
-      <strong>Assistant GM</strong>
+      <strong>Sleeper GM</strong>
       <span class="meta" data-agent-status>Connecting to /engine/mcp…</span>
     </div>
     <div class="agent-row">
@@ -50,7 +50,7 @@ export function agentPanelHtml(prefix: string, leagueKey: string): string {
 }
 
 export function agentClientJs(): string {
-  return `// Assistant GM Browser Hybrid Agent
+  return `// Sleeper GM Browser Hybrid Agent
 // Zero untrusted HTML insertion; pure text-node DOM formatting + IME-safe Enter submit.
 (function () {
   let rpcId = 1;

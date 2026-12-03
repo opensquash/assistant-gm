@@ -1,8 +1,8 @@
-# Assistant GM Architecture
+# Sleeper GM Architecture
 
 ## 1. Design Philosophy: Deterministic Math vs. Agent Reasoning
 
-Most AI fantasy tools feed raw web text or uncalibrated tables straight into an LLM and let the model invent projections, probabilities, and FAAB bids. Assistant GM splits responsibilities strictly across two planes:
+Most AI fantasy tools feed raw web text or uncalibrated tables straight into an LLM and let the model invent projections, probabilities, and FAAB bids. Sleeper GM splits responsibilities strictly across two planes:
 
 1. **Deterministic Computation Plane (`src/math/`, `src/providers/`, `src/mcp/`):**
    - Ingests public league data (`bun run sync`) or synthetic fixtures (`bun run demo`).

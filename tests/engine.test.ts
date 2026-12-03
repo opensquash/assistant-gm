@@ -27,7 +27,7 @@ function pngDims(path: string): { width: number; height: number } {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-describe("Assistant GM", () => {
+describe("Sleeper GM", () => {
   const workDir = mkdtempSync(join(tmpdir(), "fe-oss-test-"));
   const snap = writeDemoData(workDir);
   const handle = createHandler(workDir);
@@ -40,7 +40,7 @@ describe("Assistant GM", () => {
 
   test("MCP JSON-RPC initialize, tools/list, and all 6 read-only cited tools work", () => {
     const init = handleMcpRpc({ jsonrpc: "2.0", id: 1, method: "initialize" }, workDir) as any;
-    expect(init.result.serverInfo.name).toBe("assistant-gm");
+    expect(init.result.serverInfo.name).toBe("sleeper-gm");
 
     const list = handleMcpRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, workDir) as any;
     expect(list.result.tools.map((t: any) => t.name)).toEqual([
@@ -67,7 +67,7 @@ describe("Assistant GM", () => {
   test("HTTP server serves /playbook, /healthz, /engine/api, /engine/agent.js, /engine/mcp and enforces 405 read-only", async () => {
     const h = await handle(new Request("http://localhost/healthz"));
     expect(h.status).toBe(200);
-    expect(await h.json()).toEqual({ ok: true, name: "assistant-gm", readOnly: true });
+    expect(await h.json()).toEqual({ ok: true, name: "sleeper-gm", readOnly: true });
 
     const pb = await handle(new Request("http://localhost/playbook?league=dynasty"));
     expect(pb.status).toBe(200);

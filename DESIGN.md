@@ -1,6 +1,6 @@
-# Design System — Assistant GM (`agm`)
+# Design System — Sleeper GM (`sgm`)
 
-Assistant GM follows the **SQUASH** high-contrast dark theme across the Playbook web UI (`src/web/tokens.css.ts`) and Chrome MV3 Side Panel (`extension/sidepanel/sidepanel.css`).
+Sleeper GM follows the **SQUASH** high-contrast dark theme across the Playbook web UI (`src/web/tokens.css.ts`) and Chrome MV3 Side Panel (`extension/sidepanel/sidepanel.css`).
 
 ## Color Tokens
 

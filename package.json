@@ -1,11 +1,12 @@
 {
-  "name": "assistant-gm",
+  "name": "sleeper-gm",
   "version": "0.1.0",
-  "description": "Your cited, local-first fantasy football Assistant GM: deterministic Playbook, 4-factor copula Monte Carlo, FAAB auction shading, read-only MCP server, hybrid browser agent, and MV3 Chrome Side Panel.",
+  "description": "Your cited, local-first Sleeper fantasy football GM: deterministic Playbook, 4-factor copula Monte Carlo, FAAB auction shading, FantasyCalc & nflverse feeds, trade generator, read-only MCP server, and MV3 Chrome Side Panel.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "agm": "./src/cli.ts"
+    "sgm": "./src/cli.ts",
+    "sleeper-gm": "./src/cli.ts"
   },
   "keywords": [
     "fantasy-football",

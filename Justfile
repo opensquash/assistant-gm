@@ -27,4 +27,4 @@ test:
 verify: typecheck test demo
 
 container-build:
-  docker build -t assistant-gm:local .
+  docker build -t sleeper-gm:local .

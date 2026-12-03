@@ -1,9 +1,9 @@
-# AGENTS.md — Assistant GM (`agm`)
+# AGENTS.md — Sleeper GM (`sgm`)
 
-Tool-agnostic instructions for coding agents and contributors working in `assistant-gm`.
+Tool-agnostic instructions for coding agents and contributors working in `sleeper-gm`.
 
 ## Project Identity
-- **Package / CLI:** `assistant-gm` (`bin`: `agm` -> `./src/cli.ts`), Bun + TypeScript, MIT license.
+- **Package / CLI:** `sleeper-gm` (`bin`: `sgm` -> `./src/cli.ts`), Bun + TypeScript, MIT license.
 - **Purpose:** Deterministic fantasy football quantitative engine (4-factor copula Monte Carlo, FPSBA FAAB shading, Power de-vigging), read-only HTTP + MCP server, hybrid browser UI, and MV3 Chrome Side Panel.
 
 ## Core Engineering Invariants
@@ -19,7 +19,7 @@ bun run demo                    # Generate synthetic multi-league snapshot
 bun run serve                   # Start read-only Playbook + /engine/mcp on 127.0.0.1:31345
 bun run typecheck               # Run tsc --noEmit via bun x --bun --no-install
 bun test                        # Run math, engine/HTTP/MCP/MV3, and leak tests
-bun run src/cli.ts --help       # Inspect agm CLI subcommands (runbook, trades, odds, player --json)
+bun run src/cli.ts --help       # Inspect sgm CLI subcommands (runbook, trades, odds, player --json)
 ```
 
 ## Canonical AI & Design Surface

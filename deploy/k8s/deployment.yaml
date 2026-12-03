@@ -1,18 +1,18 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: assistant-gm
+  name: sleeper-gm
   labels:
-    app.kubernetes.io/name: assistant-gm
+    app.kubernetes.io/name: sleeper-gm
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: assistant-gm
+      app.kubernetes.io/name: sleeper-gm
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: assistant-gm
+        app.kubernetes.io/name: sleeper-gm
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -23,8 +23,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: assistant-gm
-          image: ghcr.io/opensquash/assistant-gm:0.1.0
+        - name: sleeper-gm
+          image: ghcr.io/opensquash/sleeper-gm:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

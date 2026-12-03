@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.opensquash/assistant-gm",
-  "title": "Assistant GM",
-  "description": "Cited, local-first read-only fantasy football Assistant GM MCP server.",
+  "name": "io.github.opensquash/sleeper-gm",
+  "title": "Sleeper GM",
+  "description": "Cited, local-first read-only fantasy football Sleeper GM MCP server.",
   "version": "0.1.0",
   "repository": {
-    "url": "https://github.com/opensquash/assistant-gm",
+    "url": "https://github.com/opensquash/sleeper-gm",
     "source": "github"
   },
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "assistant-gm",
+      "identifier": "sleeper-gm",
       "version": "0.1.0",
       "transport": {
         "type": "stdio"

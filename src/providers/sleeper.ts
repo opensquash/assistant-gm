@@ -1,11 +1,48 @@
-// Zero-Key Public Sleeper API Provider & Deterministic Snapshot Builder
-// Polite caching: respects Sleeper's 24h cache guidance on /v1/players/nfl.
+// Zero-Key Public Sleeper Deep Sync + FF Data Feeds & Deterministic Snapshot Builder
+// Polite caching: respects Sleeper's 24h cache guidance on /v1/players/nfl,
+// pulls Sleeper weekly projections, transactions, traded_picks, trending adds/drops,
+// FantasyCalc consensus trade values, and nflverse schedule/Vegas/snap feeds.
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DATA_DIR, loadLeagues, loadStrategy, type LeagueConfig, type LeaguesFile } from "../config.ts";
+import {
+  analyzeLeagueRosters,
+  buildMarketArbitrage,
+  generateTradePackages,
+  lookupMarketValue,
+  type RosterAsset,
+  type SleeperTradedPick,
+  type SleeperTransaction,
+} from "../analytics/trades.ts";
+import {
+  DATA_DIR,
+  loadLeagues,
+  loadStrategy,
+  type LeagueConfig,
+  type LeaguesFile,
+  type StrategyFile,
+} from "../config.ts";
 import { optimizeFaabBid, simulateMatchup, type SimPlayer } from "../math/sim.ts";
-import type { EngineSnapshot, LeagueOdds, LineupSlot, MarketRow, RivalDossier, RunbookAction, WaiverTarget } from "../types.ts";
+import type {
+  EngineSnapshot,
+  LeagueOdds,
+  LineupSlot,
+  RivalDossier,
+  RunbookAction,
+  WaiverTarget,
+} from "../types.ts";
+import {
+  fetchFantasyCalcValues,
+  fetchNflverseSchedule,
+  fetchNflverseSnaps,
+  fetchSleeperProjections,
+  normalizePlayerKey,
+  normalizeTeam,
+  parseScoringProfile,
+  type FantasyCalcEntry,
+  type SleeperProjectionEntry,
+  type TeamGameContext,
+} from "./feeds.ts";
 
 const SLEEPER_BASE = "https://api.sleeper.app/v1";
 
@@ -55,20 +92,37 @@ export interface SleeperTrendingItem {
   count: number;
 }
 
+export interface MarketValueIndex {
+  bySleeperId: Record<string, FantasyCalcEntry>;
+  byNamePos: Record<string, FantasyCalcEntry>;
+}
+
 export interface SleeperLeagueSyncBundle {
   config: LeagueConfig;
   users: SleeperUser[];
   rosters: SleeperRoster[];
   matchups: SleeperMatchup[];
+  transactions?: SleeperTransaction[];
+  tradedPicks?: SleeperTradedPick[];
+  projections?: Record<string, SleeperProjectionEntry>;
+  marketValues?: MarketValueIndex;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, {
-    headers: { "user-agent": "assistant-gm/0.1 (+https://github.com/opensquash/assistant-gm)" },
+    headers: { "user-agent": "sleeper-gm/0.2 (+https://github.com/opensquash/sleeper-gm)" },
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`Sleeper HTTP ${res.status} for ${url}`);
   return (await res.json()) as T;
+}
+
+async function fetchJsonOptional<T>(url: string, fallback: T): Promise<T> {
+  try {
+    return await fetchJson<T>(url);
+  } catch {
+    return fallback;
+  }
 }
 
 export async function discoverUserLeagues(handle: string, season: number): Promise<LeaguesFile> {
@@ -142,7 +196,30 @@ export function baselineProjection(p: SleeperPlayer | undefined): number {
   return Math.max(2.5, Number((base * (0.35 + 0.65 * decay)).toFixed(1)));
 }
 
-function statusOf(p: SleeperPlayer | undefined): LineupSlot["status"] {
+function resolveProjection(
+  playerId: string,
+  player: SleeperPlayer | undefined,
+  projections: Record<string, SleeperProjectionEntry> | undefined,
+  isBye: boolean,
+): { proj: number; floor: number; ceil: number; opponent?: string } {
+  if (isBye) return { proj: 0, floor: 0, ceil: 0 };
+  if (player?.injury_status && RULED_OUT.has(player.injury_status)) {
+    return { proj: 0, floor: 0, ceil: 0 };
+  }
+  const hit = projections?.[playerId];
+  if (hit && hit.proj > 0) {
+    return { proj: hit.proj, floor: hit.floor, ceil: hit.ceil, opponent: hit.opponent };
+  }
+  const base = baselineProjection(player);
+  return {
+    proj: base,
+    floor: Number((base * 0.58).toFixed(1)),
+    ceil: Number((base * 1.52).toFixed(1)),
+  };
+}
+
+function statusOf(p: SleeperPlayer | undefined, isBye: boolean): LineupSlot["status"] {
+  if (isBye) return "BYE";
   const s = p?.injury_status || "";
   if (s === "Out" || s === "IR" || s === "PUP" || s === "Suspended") return "OUT";
   if (s === "Doubtful") return "D";
@@ -176,8 +253,8 @@ function optimizeSlots(rosterSlots: string[], pool: { id: string; player: Sleepe
 }
 
 /**
- * Pure deterministic transformer converting raw Sleeper payloads into a cited EngineSnapshot.
- * Fully offline-testable without hitting the network.
+ * Pure deterministic transformer converting raw Sleeper + FantasyCalc + nflverse payloads
+ * into a cited EngineSnapshot. Fully offline-testable without hitting the network.
  */
 export function buildSnapshotFromSleeperData(input: {
   ownerHandle: string;
@@ -186,19 +263,49 @@ export function buildSnapshotFromSleeperData(input: {
   stamp: string;
   players: Record<string, SleeperPlayer>;
   trending: SleeperTrendingItem[];
+  trendingDrops?: SleeperTrendingItem[];
+  schedule?: Record<string, TeamGameContext>;
+  snapPcts?: Record<string, number>;
+  strategy?: StrategyFile;
   bundles: SleeperLeagueSyncBundle[];
 }): EngineSnapshot {
-  const { ownerHandle, season, week, stamp, players, trending, bundles } = input;
+  const {
+    ownerHandle,
+    season,
+    week,
+    stamp,
+    players,
+    trending,
+    trendingDrops = [],
+    schedule,
+    snapPcts,
+    strategy,
+    bundles,
+  } = input;
   const cite = (file: string, path: string) => `[${file}#${path}@${stamp}]`;
   const leagues: LeagueOdds[] = [];
   const openActions: RunbookAction[] = [];
+  const laterActions: RunbookAction[] = [];
   const trades: EngineSnapshot["trades"] = {};
   const waivers: EngineSnapshot["waivers"] = {};
   const market: EngineSnapshot["market"] = {};
   const rivals: RivalDossier[] = [];
 
+  const hasSchedule = Boolean(schedule && Object.keys(schedule).length > 0);
+  const addsById = new Map(trending.map((t) => [t.player_id, t.count]));
+  const dropsById = new Map(trendingDrops.map((t) => [t.player_id, t.count]));
+
   for (const bundle of bundles) {
-    const { config, users, rosters, matchups } = bundle;
+    const {
+      config,
+      users,
+      rosters,
+      matchups,
+      transactions = [],
+      tradedPicks = [],
+      projections,
+      marketValues,
+    } = bundle;
     const userById = new Map(users.map((u) => [u.user_id, u]));
     const myUser = users.find(
       (u) =>
@@ -216,25 +323,35 @@ export function buildSnapshotFromSleeperData(input: {
     const oppUser = oppRoster?.owner_id ? userById.get(oppRoster.owner_id) : undefined;
     const oppName = oppUser?.metadata?.team_name || oppUser?.display_name || "Opponent";
 
+    const isTeamOnBye = (teamRaw: string | null | undefined): boolean => {
+      if (!hasSchedule) return false;
+      const t = normalizeTeam(teamRaw);
+      return t !== "FA" && !schedule![t];
+    };
+
     const toSlot = (slot: string, id: string, idx: number): LineupSlot => {
       const p = players[id];
-      const proj = baselineProjection(p);
+      const team = normalizeTeam(p?.team);
+      const bye = isTeamOnBye(team);
+      const game = schedule?.[team];
+      const resolved = resolveProjection(id, p, projections, bye);
       const name = p?.full_name || `${p?.first_name || ""} ${p?.last_name || ""}`.trim() || id;
-      const pos = p?.position || "FLEX";
-      const team = p?.team || "FA";
+      const pos = (p?.position || "FLEX").toUpperCase();
+      const snapPct = snapPcts?.[normalizePlayerKey(name, pos)];
       return {
         slot,
         player: name,
         pos,
         team,
-        opp: "Scheduled",
-        proj,
-        floor: Number((proj * 0.58).toFixed(1)),
-        ceil: Number((proj * 1.52).toFixed(1)),
-        vegasTotal: 45.5,
-        spread: 0,
-        status: statusOf(p),
-        kickoff: "Sun",
+        opp: bye ? "BYE" : game?.opponent || (resolved.opponent ? `vs ${resolved.opponent}` : "Scheduled"),
+        proj: resolved.proj,
+        floor: resolved.floor,
+        ceil: resolved.ceil,
+        vegasTotal: bye ? 0 : game?.vegasTotal ?? 45.5,
+        spread: bye ? 0 : game?.spread ?? 0,
+        status: statusOf(p, bye),
+        kickoff: bye ? "BYE" : game?.kickoff ?? "Sun",
+        ...(snapPct !== undefined ? { snapPct } : {}),
         cite: cite("sleeper-sync.json", `${config.key}.slot[${idx}]`),
       };
     };
@@ -243,24 +360,38 @@ export function buildSnapshotFromSleeperData(input: {
     const startersSet = setIds.map((id, i) => toSlot(config.rosterSlots[i] || "FLEX", id, i));
 
     const allMyIds = (myRoster.players || []).filter(Boolean);
-    const pool = allMyIds.map((id) => ({
-      id,
-      player: players[id] || { player_id: id, full_name: id, position: "WR", team: "FA" },
-      proj: baselineProjection(players[id]),
-    }));
+    const pool = allMyIds.map((id) => {
+      const p = players[id] || { player_id: id, full_name: id, position: "WR", team: "FA" };
+      const bye = isTeamOnBye(p.team);
+      return {
+        id,
+        player: p,
+        proj: resolveProjection(id, p, projections, bye).proj,
+      };
+    });
     const { picked, bench } = optimizeSlots(config.rosterSlots, pool);
     const startersOpt = picked.map((x, i) => toSlot(x.slot, x.id, i));
     const benchSlots = bench.map((x, i) => toSlot("BN", x.id, i));
 
     const oppIds = (oppMatch?.starters || oppRoster?.starters || []).filter((id) => id && id !== "0");
-    const oppSim: SimPlayer[] = oppIds.map((id) => ({
-      id,
-      pos: players[id]?.position || "WR",
-      team: players[id]?.team || "OPP",
-      proj: baselineProjection(players[id]),
-    }));
-    const setSim: SimPlayer[] = startersSet.map((s) => ({ id: s.player, pos: s.pos, team: s.team, proj: s.proj }));
-    const optSim: SimPlayer[] = startersOpt.map((s) => ({ id: s.player, pos: s.pos, team: s.team, proj: s.proj }));
+    const toSim = (id: string, pos: string, teamRaw: string | null | undefined, proj: number): SimPlayer => {
+      const team = normalizeTeam(teamRaw);
+      return {
+        id,
+        pos,
+        team,
+        gameKey: schedule?.[team]?.gameKey,
+        proj,
+      };
+    };
+
+    const oppSim: SimPlayer[] = oppIds.map((id) => {
+      const p = players[id];
+      const bye = isTeamOnBye(p?.team);
+      return toSim(id, p?.position || "WR", p?.team || "OPP", resolveProjection(id, p, projections, bye).proj);
+    });
+    const setSim: SimPlayer[] = startersSet.map((s) => toSim(s.player, s.pos, s.team, s.proj));
+    const optSim: SimPlayer[] = startersOpt.map((s) => toSim(s.player, s.pos, s.team, s.proj));
 
     const simSet = simulateMatchup(setSim, oppSim, { iters: 2000, seed: season * 100 + week });
     const simOpt = simulateMatchup(optSim, oppSim, { iters: 2000, seed: season * 100 + week });
@@ -269,15 +400,16 @@ export function buildSnapshotFromSleeperData(input: {
     const optTotal = startersOpt.reduce((a, b) => a + b.proj, 0);
     const oppTotal = oppSim.reduce((a, b) => a + b.proj, 0);
 
-    // Emit concrete P0/P1 swap when optimal lineup improves over current set
+    // Emit concrete P0/P1 swap when optimal lineup improves over current set (or starter is OUT/BYE)
     const setNames = new Set(startersSet.map((s) => s.player));
     const optNames = new Set(startersOpt.map((s) => s.player));
     const added = startersOpt.filter((s) => !setNames.has(s.player));
     const removed = startersSet.filter((s) => !optNames.has(s.player));
-    if (added.length && optTotal - setTotal >= 1.5) {
+    const inactiveSetStarters = startersSet.filter((r) => r.status === "OUT" || r.status === "D" || r.status === "BYE");
+    const hasInactive = removed.some((r) => r.status === "OUT" || r.status === "D" || r.status === "BYE");
+    if (added.length && (optTotal - setTotal >= 1.5 || hasInactive)) {
       const gain = Number((optTotal - setTotal).toFixed(1));
       const dWin = Math.round((simOpt.winProb - simSet.winProb) * 1000) / 10;
-      const hasInactive = removed.some((r) => r.status === "OUT" || r.status === "D");
       openActions.push({
         id: `${config.key}-swap-w${week}`,
         pri: hasInactive ? 0 : 1,
@@ -286,7 +418,26 @@ export function buildSnapshotFromSleeperData(input: {
         title: `Start ${added.map((a) => a.player).join(", ")} over ${removed.map((r) => r.player).join(", ") || "empty slot"}`,
         why: `Lifts projected lineup by +${gain} pts (${dWin >= 0 ? "+" : ""}${dWin}% simulated win probability via 4-factor copula).`,
         lock: { display: `Wk ${week} kickoff`, iso: stamp },
-        impact: { raw: gain, display: `+${gain} pts (${dWin >= 0 ? "+" : ""}${dWin}% win)`, cite: cite("runbook.json", `${config.key}.swap`) },
+        impact: {
+          raw: gain,
+          display: `+${gain} pts (${dWin >= 0 ? "+" : ""}${dWin}% win)`,
+          cite: cite("runbook.json", `${config.key}.swap`),
+        },
+      });
+    } else if (inactiveSetStarters.length > 0) {
+      openActions.push({
+        id: `${config.key}-inactive-w${week}`,
+        pri: 0,
+        league: config.key,
+        kind: "lineup",
+        title: `Replace inactive starter${inactiveSetStarters.length > 1 ? "s" : ""}: ${inactiveSetStarters.map((s) => `${s.player} (${s.status})`).join(", ")}`,
+        why: "Started player projects 0 pts with no healthy bench replacement at slot — check waivers before kickoff.",
+        lock: { display: `Wk ${week} kickoff`, iso: stamp },
+        impact: {
+          raw: 0,
+          display: "0.0 pts active slot risk",
+          cite: cite("runbook.json", `${config.key}.inactive`),
+        },
       });
     }
 
@@ -322,82 +473,211 @@ export function buildSnapshotFromSleeperData(input: {
       bench: benchSlots,
     });
 
-    // Rivals + FAAB budgets
-    const rosteredIds = new Set(rosters.flatMap((r) => r.players || []));
-    const myFaabLeft = Math.max(0, config.faabBudget - (myRoster.settings?.waiver_budget_used ?? 0));
-    const rivalBudgets: { budget: number; needsPos: boolean }[] = [];
-    for (const r of rosters) {
-      if (r.roster_id === myRoster.roster_id) continue;
+    // Build structured assets across every roster for rival profiling, trade packages, and market arbitrage
+    const rosterInputs = rosters.map((r) => {
       const u = r.owner_id ? userById.get(r.owner_id) : undefined;
       const mgr = u?.metadata?.team_name || u?.display_name || `Roster ${r.roster_id}`;
       const left = Math.max(0, config.faabBudget - (r.settings?.waiver_budget_used ?? 0));
-      rivalBudgets.push({ budget: left, needsPos: true });
-      rivals.push({
-        league: config.key,
+      const starterIdSet = new Set((r.starters || []).filter((id) => id && id !== "0"));
+      const rawAssets: RosterAsset[] = (r.players || []).filter(Boolean).map((id) => {
+        const p = players[id];
+        const name = p?.full_name || `${p?.first_name || ""} ${p?.last_name || ""}`.trim() || id;
+        const pos = (p?.position || "FLEX").toUpperCase();
+        const team = normalizeTeam(p?.team);
+        // Use non-bye season projection baseline for trade/market evaluation so bye-week players aren't valued at 0
+        const proj = resolveProjection(id, p, projections, false).proj;
+        const mv = lookupMarketValue(id, name, pos, proj, marketValues);
+        return {
+          id,
+          name,
+          pos,
+          team,
+          proj,
+          marketVal: mv.value,
+          starterRankAtPos: 1,
+          isStarter: starterIdSet.has(id),
+        };
+      });
+
+      // Rank each asset within its position on this roster
+      const byPos = new Map<string, RosterAsset[]>();
+      for (const a of rawAssets) {
+        const list = byPos.get(a.pos) ?? [];
+        list.push(a);
+        byPos.set(a.pos, list);
+      }
+      for (const list of byPos.values()) {
+        list.sort((a, b) => b.proj - a.proj);
+        list.forEach((a, i) => {
+          a.starterRankAtPos = i + 1;
+        });
+      }
+
+      return {
+        rosterId: r.roster_id,
         manager: mgr,
         record: `${r.settings?.wins ?? 0}-${r.settings?.losses ?? 0}`,
         faabLeft: left,
-        tendency: `Synced from Sleeper (${(r.players || []).length} rostered players, $${left} FAAB remaining).`,
-        needs: ["Starter depth"],
-        surplus: ["Bench flex"],
-        tradeCount: 0,
-        cite: cite("rivals.json", `${config.key}.roster_${r.roster_id}`),
-      });
-    }
-
-    // Trending Free-Agent Waivers sized via FPSBA FAAB auction optimizer
-    const worstBench = benchSlots[benchSlots.length - 1]?.player || "Lowest bench slot";
-    const freeTrending = trending
-      .filter((t) => !rosteredIds.has(t.player_id) && players[t.player_id])
-      .slice(0, 6);
-
-    const leagueWaivers: WaiverTarget[] = freeTrending.map((t, idx) => {
-      const p = players[t.player_id]!;
-      const proj = baselineProjection(p);
-      const dTitle = Number(Math.max(0.004, Math.min(0.035, (proj - 7) * 0.0025)).toFixed(3));
-      const bidRes = optimizeFaabBid({
-        myBudget: myFaabLeft,
-        deltaTitle: dTitle,
-        trending24h: t.count,
-        weeksLeft: Math.max(1, 17 - week),
-        rivals: rivalBudgets,
-      });
-      return {
-        rank: idx + 1,
-        player: p.full_name || t.player_id,
-        pos: p.position || "FLEX",
-        team: p.team || "FA",
-        drop: worstBench,
-        proj,
-        bid: bidRes.bid,
-        winBidProb: Number(bidRes.winProb.toFixed(2)),
-        dTitle: { raw: dTitle, display: `+${(dTitle * 100).toFixed(1)}% title`, cite: cite("waivers.json", `${config.key}[${idx}]`) },
-        why: `+${t.count.toLocaleString()} Sleeper adds (24h). ${bidRes.focalNote}.`,
+        assets: rawAssets,
       };
     });
 
-    waivers[config.key] = leagueWaivers;
+    const { myAnalyzed, rivalsAnalyzed, dossiers } = analyzeLeagueRosters({
+      config,
+      myRosterId: myRoster.roster_id,
+      rosters: rosterInputs,
+      transactions,
+      tradedPicks,
+      cite,
+    });
+    rivals.push(...dossiers);
+
+    // Deterministic Trade Package Generator
+    const deadlinePassed = config.tradeDeadlineWeek !== null && week > config.tradeDeadlineWeek;
+    const leagueStrategy = strategy?.leagues[config.key];
+    const acceptanceCap = strategy?.gmStyle.acceptanceDisplayCap ?? 0.42;
+    const packages = generateTradePackages({
+      config,
+      myRoster: myAnalyzed,
+      rivals: rivalsAnalyzed,
+      strategy: leagueStrategy,
+      acceptanceCap,
+      deadlinePassed,
+      cite,
+    });
     trades[config.key] = {
       league: config.key,
       name: config.name,
-      deadlinePassed: config.tradeDeadlineWeek !== null && week > config.tradeDeadlineWeek,
-      packages: [],
+      deadlinePassed,
+      packages,
     };
-    market[config.key] = freeTrending.slice(0, 3).map((t, idx): MarketRow => {
-      const p = players[t.player_id]!;
-      const proj = baselineProjection(p);
-      return {
+
+    if (packages[0]) {
+      const topTrade = packages[0];
+      laterActions.push({
+        id: `${config.key}-trade-1-w${week}`,
+        pri: 2,
         league: config.key,
-        player: p.full_name || t.player_id,
-        pos: p.position || "FLEX",
-        team: p.team || "FA",
-        engineValue: proj,
-        marketValue: Number(Math.max(2, proj - 1.4).toFixed(1)),
-        edge: 1.4,
-        tag: "BUY",
-        cite: cite("market.json", `${config.key}[${idx}]`),
+        kind: "trade",
+        title: `Pitch ${topTrade.with}: send ${topTrade.give.join(" + ")} for ${topTrade.get.join(" + ")}`,
+        why: topTrade.why,
+        lock: { display: config.tradeDeadlineWeek ? `Deadline Wk ${config.tradeDeadlineWeek}` : "Open window", iso: stamp },
+        impact: topTrade.dTitle,
+        copy: topTrade.pitch,
+      });
+    }
+
+    // Trending Free-Agent Waivers (combine Sleeper trending adds + panic drops) sized via FPSBA FAAB optimizer
+    const rosteredIds = new Set(rosters.flatMap((r) => r.players || []));
+    const myFaabLeft = Math.max(0, config.faabBudget - (myRoster.settings?.waiver_budget_used ?? 0));
+    const rivalBudgets = rivalsAnalyzed.map((rv) => ({
+      budget: rv.faabLeft,
+      needsPos: rv.needs.length > 0,
+    }));
+    const worstBench = benchSlots[benchSlots.length - 1]?.player || "Lowest bench slot";
+
+    const freeMap = new Map<string, { id: string; adds: number; drops: number; proj: number }>();
+    for (const t of trending) {
+      if (rosteredIds.has(t.player_id) || !players[t.player_id]) continue;
+      const p = players[t.player_id]!;
+      freeMap.set(t.player_id, {
+        id: t.player_id,
+        adds: t.count,
+        drops: dropsById.get(t.player_id) ?? 0,
+        proj: resolveProjection(t.player_id, p, projections, false).proj,
+      });
+    }
+    for (const d of trendingDrops) {
+      if (rosteredIds.has(d.player_id) || !players[d.player_id]) continue;
+      const p = players[d.player_id]!;
+      const proj = resolveProjection(d.player_id, p, projections, false).proj;
+      if (proj < 8.5) continue; // only worthwhile panic-drop stashes
+      const existing = freeMap.get(d.player_id);
+      if (existing) existing.drops = d.count;
+      else freeMap.set(d.player_id, { id: d.player_id, adds: addsById.get(d.player_id) ?? 0, drops: d.count, proj });
+    }
+
+    const freeTargets = [...freeMap.values()]
+      .sort((a, b) => b.proj * 120 + b.adds + b.drops * 0.4 - (a.proj * 120 + a.adds + a.drops * 0.4))
+      .slice(0, 6);
+
+    const leagueWaivers: WaiverTarget[] = freeTargets.map((item, idx) => {
+      const p = players[item.id]!;
+      const dTitle = Number(Math.max(0.004, Math.min(0.038, (item.proj - 6.5) * 0.0028)).toFixed(3));
+      const bidRes = optimizeFaabBid({
+        myBudget: myFaabLeft,
+        deltaTitle: dTitle,
+        trending24h: Math.max(item.adds, Math.round(item.drops * 0.35)),
+        weeksLeft: Math.max(1, 17 - week),
+        rivals: rivalBudgets,
+      });
+      const signalNote =
+        item.adds > 0 && item.drops > 500
+          ? `+${item.adds.toLocaleString()} adds / ${item.drops.toLocaleString()} panic drops (24h)`
+          : item.drops > 500 && item.adds === 0
+            ? `Panic-drop stash (${item.drops.toLocaleString()} Sleeper drops, 24h)`
+            : `+${item.adds.toLocaleString()} Sleeper adds (24h)`;
+      return {
+        rank: idx + 1,
+        player: p.full_name || item.id,
+        pos: (p.position || "FLEX").toUpperCase(),
+        team: normalizeTeam(p.team),
+        drop: worstBench,
+        proj: item.proj,
+        bid: bidRes.bid,
+        winBidProb: Number(bidRes.winProb.toFixed(2)),
+        dTitle: {
+          raw: dTitle,
+          display: `+${(dTitle * 100).toFixed(1)}% title`,
+          cite: cite("waivers.json", `${config.key}[${idx}]`),
+        },
+        why: `${signalNote}. ${bidRes.focalNote}.`,
       };
     });
+    waivers[config.key] = leagueWaivers;
+
+    if (leagueWaivers[0] && leagueWaivers[0].proj >= 9.0) {
+      const topW = leagueWaivers[0];
+      laterActions.push({
+        id: `${config.key}-waiver-1-w${week}`,
+        pri: 2,
+        league: config.key,
+        kind: "waiver",
+        title: `Bid $${topW.bid} FAAB on ${topW.player} (drop ${topW.drop})`,
+        why: topW.why,
+        lock: { display: `Wk ${week} waivers`, iso: stamp },
+        impact: topW.dTitle,
+      });
+    }
+
+    // Real Market Arbitrage (my roster + top free agents vs FantasyCalc consensus & trending drops/adds)
+    const marketCandidateIds = new Set<string>([
+      ...(myRoster.players || []).filter(Boolean),
+      ...freeTargets.map((f) => f.id),
+    ]);
+    const marketCandidates = [...marketCandidateIds]
+      .filter((id) => Boolean(players[id]))
+      .map((id) => {
+        const p = players[id]!;
+        const name = p.full_name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || id;
+        const pos = (p.position || "FLEX").toUpperCase();
+        const proj = resolveProjection(id, p, projections, false).proj;
+        const mv = lookupMarketValue(id, name, pos, proj, marketValues);
+        return {
+          id,
+          name,
+          pos,
+          team: normalizeTeam(p.team),
+          proj,
+          marketVal: mv.value,
+          hasExternalMarket: mv.hasExternal,
+          trend30Day: mv.entry?.trend30Day ?? 0,
+          trendingDrops24h: dropsById.get(id) ?? 0,
+          trendingAdds24h: addsById.get(id) ?? 0,
+        };
+      });
+
+    market[config.key] = buildMarketArbitrage({ config, candidates: marketCandidates, cite });
   }
 
   return {
@@ -409,7 +689,7 @@ export function buildSnapshotFromSleeperData(input: {
     runbook: {
       nextLock: { display: `Week ${week} kickoff` },
       open: openActions,
-      later: [],
+      later: laterActions,
     },
     trades,
     waivers,
@@ -432,26 +712,67 @@ async function loadCachedPlayers(cacheDir: string): Promise<Record<string, Sleep
   return players;
 }
 
-export async function syncSleeper(dir = DATA_DIR): Promise<EngineSnapshot> {
+export async function syncSleeper(
+  dir = DATA_DIR,
+  options: { skipFeeds?: boolean } = {},
+): Promise<EngineSnapshot> {
   const cfg = loadLeagues();
-  loadStrategy(); // validate strategy config parses cleanly
+  const strategy = loadStrategy();
+  const cacheDir = resolve(dir, "cache");
   const state = await fetchJson<{ season: string; week: number }>(`${SLEEPER_BASE}/state/nfl`);
   const week = Number(state.week || cfg.week || 1);
   const season = Number(state.season || cfg.season || 2026);
-  const players = await loadCachedPlayers(resolve(dir, "cache"));
-  const trending = await fetchJson<SleeperTrendingItem[]>(
-    `${SLEEPER_BASE}/players/nfl/trending/add?lookback_hours=24&limit=100`,
-  );
+
+  const [players, trending, trendingDrops, schedule, snapPcts] = await Promise.all([
+    loadCachedPlayers(cacheDir),
+    fetchJson<SleeperTrendingItem[]>(
+      `${SLEEPER_BASE}/players/nfl/trending/add?lookback_hours=24&limit=100`,
+    ),
+    fetchJsonOptional<SleeperTrendingItem[]>(
+      `${SLEEPER_BASE}/players/nfl/trending/drop?lookback_hours=24&limit=100`,
+      [],
+    ),
+    options.skipFeeds ? Promise.resolve({}) : fetchNflverseSchedule(season, week, cacheDir),
+    options.skipFeeds ? Promise.resolve({}) : fetchNflverseSnaps(season, week, cacheDir),
+  ]);
 
   const bundles: SleeperLeagueSyncBundle[] = [];
   for (const lg of cfg.leagues) {
     if (lg.platform !== "sleeper" || /^0+1?$|^0+2$/.test(lg.leagueId)) continue;
-    const [users, rosters, matchups] = await Promise.all([
+    const scoring = parseScoringProfile(lg);
+    const txWeeks = Array.from({ length: Math.min(18, Math.max(1, week)) }, (_, i) => i + 1);
+
+    const [users, rosters, matchups, tradedPicks, txPages, projections, marketValues] = await Promise.all([
       fetchJson<SleeperUser[]>(`${SLEEPER_BASE}/league/${lg.leagueId}/users`),
       fetchJson<SleeperRoster[]>(`${SLEEPER_BASE}/league/${lg.leagueId}/rosters`),
       fetchJson<SleeperMatchup[]>(`${SLEEPER_BASE}/league/${lg.leagueId}/matchups/${week}`),
+      fetchJsonOptional<SleeperTradedPick[]>(`${SLEEPER_BASE}/league/${lg.leagueId}/traded_picks`, []),
+      Promise.all(
+        txWeeks.map((w) =>
+          fetchJsonOptional<SleeperTransaction[]>(
+            `${SLEEPER_BASE}/league/${lg.leagueId}/transactions/${w}`,
+            [],
+          ),
+        ),
+      ),
+      options.skipFeeds
+        ? Promise.resolve({})
+        : fetchSleeperProjections(season, week, cacheDir, scoring),
+      options.skipFeeds
+        ? Promise.resolve({ bySleeperId: {}, byNamePos: {} })
+        : fetchFantasyCalcValues(lg, cacheDir),
     ]);
-    bundles.push({ config: lg, users, rosters, matchups });
+
+    bundles.push({
+      config: lg,
+      users,
+      rosters,
+      matchups,
+      transactions: txPages.flat(),
+      tradedPicks,
+      projections,
+      marketValues,
+    });
   }
 
   if (!bundles.length) {
@@ -467,6 +788,10 @@ export async function syncSleeper(dir = DATA_DIR): Promise<EngineSnapshot> {
     stamp: new Date().toISOString(),
     players,
     trending,
+    trendingDrops,
+    schedule,
+    snapPcts,
+    strategy,
     bundles,
   });
 

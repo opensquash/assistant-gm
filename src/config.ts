@@ -46,12 +46,12 @@ export const ROOT_DIR = resolve(import.meta.dir, "..");
 export const CONFIG_DIR = process.env.FANTASY_CONFIG_DIR
   ? resolve(process.env.FANTASY_CONFIG_DIR)
   : process.env.XDG_CONFIG_HOME
-    ? resolve(process.env.XDG_CONFIG_HOME, "assistant-gm")
+    ? resolve(process.env.XDG_CONFIG_HOME, "sleeper-gm")
     : resolve(ROOT_DIR, "config");
 export const DATA_DIR = process.env.DATA_DIR
   ? resolve(process.env.DATA_DIR)
   : process.env.XDG_DATA_HOME
-    ? resolve(process.env.XDG_DATA_HOME, "assistant-gm")
+    ? resolve(process.env.XDG_DATA_HOME, "sleeper-gm")
     : resolve(ROOT_DIR, "data");
 export const DEFAULT_HOST = process.env.HOST || "127.0.0.1";
 export const DEFAULT_PORT = Number(process.env.PORT || 31345);

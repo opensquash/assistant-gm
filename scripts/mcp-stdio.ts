@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 // Stdio JSON-RPC 2.0 MCP bridge for Antigravity, Claude Code, and Cursor.
-// Forwards to AGM_URL/engine/mcp if set and reachable, else falls back locally to DATA_DIR.
+// Forwards to SGM_URL/engine/mcp if set and reachable, else falls back locally to DATA_DIR.
 
 import { handleMcpRpc, type JsonRpcReq } from "../src/mcp/server.ts";
 
-const REMOTE_URL = process.env.AGM_URL?.replace(/\/+$/, "");
+const REMOTE_URL = (process.env.SGM_URL || process.env.AGM_URL)?.replace(/\/+$/, "");
 
 async function dispatch(req: JsonRpcReq): Promise<Record<string, unknown> | null> {
   if (REMOTE_URL) {

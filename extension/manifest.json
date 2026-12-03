@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Assistant GM",
+  "name": "Sleeper GM",
   "version": "0.1.0",
-  "description": "Your cited, local-first fantasy football Assistant GM side panel for Sleeper: live Runbook, FAAB bids, Trade Pitches, and Hybrid GM Agent.",
+  "description": "Your cited, local-first fantasy football Sleeper GM side panel for Sleeper: live Runbook, FAAB bids, Trade Pitches, and Hybrid GM Agent.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Open Assistant GM Side Panel",
+    "default_title": "Open Sleeper GM Side Panel",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png",
@@ -41,7 +41,7 @@
       "suggested_key": {
         "default": "Alt+Shift+F"
       },
-      "description": "Open the Assistant GM Side Panel"
+      "description": "Open the Sleeper GM Side Panel"
     }
   }
 }

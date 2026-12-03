@@ -1,4 +1,4 @@
-// Assistant GM — MV3 Side Panel Controller
+// Sleeper GM — MV3 Side Panel Controller
 // Auto-discovers configured leagues from /engine/api and detects active Sleeper league ID from tab URL.
 
 const DEFAULT_ENGINE = "http://localhost:31345";

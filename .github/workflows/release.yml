@@ -21,14 +21,14 @@ jobs:
       id-token: write
       attestations: write
       packages: write
-    uses: opensquash/.github/.github/workflows/reusable-release.yml@5c537ac6daa7416f9fd3240276a5ee1dc8cd3efc # v1.0.0
+    uses: opensquash/.github/.github/workflows/reusable-release.yml@5671a7f4ec859c9225bd4f605a5e660a89d27a07 # v1.0.1
     with:
       tag: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       entrypoint: "src/cli.ts"
-      binary-name: "agm"
+      binary-name: "sgm"
       targets: "bun-linux-x64,bun-linux-arm64,bun-darwin-arm64"
       pack-npm: true
       publish-npm: false
       push-oci: true
-      oci-image: "ghcr.io/opensquash/assistant-gm"
+      oci-image: "ghcr.io/opensquash/sleeper-gm"
       dockerfile-path: "Dockerfile"

@@ -1,6 +1,6 @@
 ---
 name: fantasy-gm
-description: Operate Assistant GM via its 6 read-only cited MCP tools (runbook, trades, rival, market, odds, player) while honoring config/strategy.json. USE WHEN auditing lineups, evaluating trades, sizing FAAB bids, or scouting rivals. NOT FOR mutating external league rosters.
+description: Operate Sleeper GM via its 6 read-only cited MCP tools (runbook, trades, rival, market, odds, player) while honoring config/strategy.json. USE WHEN auditing lineups, evaluating trades, sizing FAAB bids, or scouting rivals. NOT FOR mutating external league rosters.
 ---
 
 # Fantasy GM Skill

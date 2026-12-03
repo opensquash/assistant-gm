@@ -1,4 +1,4 @@
-// Assistant GM — MV3 Service Worker
+// Sleeper GM — MV3 Service Worker
 // Pure async/await, chrome.storage.session/local, openPanelOnActionClick, chrome.alarms.
 
 const MENU_SCOUT = "fe-scout-selection";
@@ -8,7 +8,7 @@ async function registerMenus() {
     await chrome.contextMenus.removeAll();
     chrome.contextMenus.create({
       id: MENU_SCOUT,
-      title: 'Scout "%s" in Assistant GM',
+      title: 'Scout "%s" in Sleeper GM',
       contexts: ["selection"],
     });
   } catch (err) {
